@@ -530,3 +530,33 @@ table{min-width:760px}
 .pwa-steps svg{vertical-align:-4px;color:var(--pri-d)}
 @keyframes pwIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(prefers-reduced-motion:reduce){.pwnote{animation:none}}
+
+/* ===== Fluxo Jurídico - Administrativo · edição com autorização · notificações ===== */
+.dest{margin:4px 0 16px}
+.dest .dlab{display:block;font-weight:500;font-size:14px;margin:0 0 6px}
+.dest label{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;transition:border-color .15s,background-color .15s}
+.dest label input[type=radio]{width:auto;height:auto;margin:4px 0 0;flex:none}
+.dest label:has(input:checked){border-color:#a68fe3;background:#f7f2ff}
+.ehead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.panel.edit{border-left:4px solid #a68fe3}
+.etab{min-width:0}
+.etab td{vertical-align:top}
+.etab td.pw{min-width:180px}
+.chg{list-style:none;margin:8px 0 0;padding:0}
+.chg li{padding:6px 0;border-top:1px solid #f1ecf7;overflow-wrap:anywhere}
+.chg li:first-child{border-top:0}
+.chg .old{color:var(--mute);text-decoration:line-through;text-decoration-color:#d0c6e6}
+.chg .new{color:#145a2a}
+.elog{list-style:none;margin:0;padding:0}
+.elog>li{padding:10px 0;border-top:1px solid #efe9f7}
+.elog>li:first-child{border-top:0;padding-top:0}
+.nitem{border-left:4px solid transparent}
+.nitem.unread{border-left-color:var(--pri);background:#fffafd}
+.nitem p{margin:6px 0 8px}
+@media print{.elog>li{break-inside:avoid}}
+
+/* Pendente-Executivo */
+.chip.pend{background:#fff1d6;color:#8a5a00}
+.pendbox{margin:0 0 14px;padding:10px 12px;border:1px solid #f0d9a8;background:#fff8e8;border-radius:10px}
+.pendbox.off{border-style:dashed;background:#fff;border-color:var(--line)}
+.pendbox p{margin:6px 0 8px}

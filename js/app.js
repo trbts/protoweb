@@ -225,7 +225,7 @@ async function toAvatarImage(file) {
   return { url, jpg };
 }
 const avatarPicker = () => {
-  const full = me.step === 3; // emojis e bordas rosas: só a Deliberação; os demais usuários usam só a foto
+  const full = [3, 4].includes(me.step); // emojis e bordas rosas: Deliberação e Jurídico; os demais usuários usam só a foto
   avSel = { emoji: AV_EMOJIS.includes(me.avatar_emoji) ? me.avatar_emoji : "", border: full ? me.avatar_border || 0 : 0, img: me.avatar_img || "" };
   return `<h3 class="sech">Foto de perfil</h3><div class="avprev" id="avprev"></div>
     <div class="field"><label for="avf">Enviar uma foto</label><input id="avf" type="file" accept="image/*"><div class="note">A foto é cortada em quadrado (pelo centro), reduzida e convertida para WebP no seu aparelho. Veja a prévia acima e clique em “Salvar dados”.</div></div>
@@ -283,6 +283,8 @@ const ICON = {
   user: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#5d5a66"/><circle cx="12" cy="9.5" r="4" fill="#e9e6f0"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0a12 12 0 0 1-15 0z" fill="#e9e6f0"/></svg>',
 };
 ICON.m = ICON.l;
+ICON.ed = svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');
+ICON.nt = svg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>');
 // Foto de perfil (só Deliberação): foto enviada ou 10 emojis fofos (o primeiro é o panda) e 5 bordas femininas.
 const AV_EMOJIS = ["\u{1F43C}", "\u{1F431}", "\u{1F430}", "\u{1F98A}", "\u{1F43B}", "\u{1F428}", "\u{1F9A5}", "\u{1F984}", "\u{1F439}", "\u{1F438}"];
 const AV_NAMES = ["Panda", "Gatinho", "Coelhinho", "Raposinha", "Ursinho", "Coala", "Preguiça", "Unicórnio", "Hamster", "Sapinho"];
@@ -290,8 +292,8 @@ const AV_BORDERS = ["Rosa bebê", "Degradê rosa e lilás", "Pêssego e dourado"
 const imgAvatar = (src, border, px) => `<img class="avatar pic b${+border || 0}" style="width:${px}px;height:${px}px" src="${src}" alt="Foto de perfil">`;
 const emojiAvatar = (emoji, border, px) => `<span class="avatar emo b${+border || 0}" style="width:${px}px;height:${px}px;font-size:${Math.round(px * 0.58)}px" role="img" aria-label="Foto de perfil">${emoji}</span>`;
 const avatar = (px) => {
-  if (me?.avatar_img) return imgAvatar(me.avatar_img, me.step === 3 ? me.avatar_border : 0, px);
-  if (me?.step === 3 && AV_EMOJIS.includes(me.avatar_emoji)) return emojiAvatar(me.avatar_emoji, me.avatar_border, px);
+  if (me?.avatar_img) return imgAvatar(me.avatar_img, [3, 4].includes(me.step) ? me.avatar_border : 0, px);
+  if ([3, 4].includes(me?.step) && AV_EMOJIS.includes(me.avatar_emoji)) return emojiAvatar(me.avatar_emoji, me.avatar_border, px);
   const u = auth.currentUser?.photoURL; return u ? `<img class="avatar" style="width:${px}px;height:${px}px" src="${esc(u)}" referrerpolicy="no-referrer" alt="">` : `<span class="avatar" style="width:${px}px;height:${px}px">${ICON.user}</span>`;
 };
 const hashStr = (t) => { let h = 0; for (let i = 0; i < t.length; i++) h = (Math.imul(31, h) + t.charCodeAt(i)) | 0; return h; };
@@ -309,7 +311,7 @@ function shell(inner, active) {
       <span class="who"><button class="uchip" id="um" aria-haspopup="true" aria-expanded="false" title="${esc(me.name)} (${esc(me.email)})">${avatar(34)}<b>${esc(String(me.name || me.email).split(" ")[0])}</b></button>
       <div class="umenu" id="umenu" hidden><div class="uinfo">${avatar(64)}<b>${esc(me.name)}</b><span class="muted">${esc(me.email)}</span></div><button class="btn sec" id="out">${ICON.out}<span>Sair</span></button></div></span></header>
     <div class="body"><aside class="side"><nav>
-    ${canNew() ? nav("#/central/novo", "Novo protocolo", "n") : ""}${dev ? "" : nav("#/central/protocolos", "Protocolos", "l", me.step === 1 ? "" : "nb-prot")}${me.step === 1 ? nav("#/central/arquivamento", "Arquivamento", "arq", "nb-prot") : ""}${dev ? "" : nav("#/historico", "Histórico", "h")}${dev ? nav("#/central/usuarios", "Usuários", "u") + nav("#/central/dev", "Dev", "d") : ""}${nav("#/config", "Configurações", "c")}</nav></aside>
+    ${canNew() ? nav("#/central/novo", "Novo protocolo", "n") : ""}${dev ? "" : nav("#/central/protocolos", "Protocolos", "l", me.step === 1 ? "" : "nb-prot")}${me.step === 1 ? nav("#/central/arquivamento", "Arquivamento", "arq", "nb-prot") : ""}${dev ? "" : nav("#/historico", "Histórico", "h")}${me.step === 2 ? nav("#/edicoes", "Solicitações de edição", "ed", "nb-edit") : ""}${dev ? "" : nav("#/notificacoes", "Notificações", "nt", "nb-notif")}${dev ? nav("#/central/usuarios", "Usuários", "u") + nav("#/central/dev", "Dev", "d") : ""}${nav("#/config", "Configurações", "c")}</nav></aside>
     <main class="fade">${inner}</main></div></div>`;
   $("#out").onclick = logout;
   const um = $("#um"), menu = $("#umenu");
@@ -317,7 +319,7 @@ function shell(inner, active) {
   document.querySelectorAll("img.avatar").forEach((i) => (i.onerror = () => i.replaceWith(Object.assign(document.createElement("span"), { className: "avatar", innerHTML: ICON.user }))));
   paintBadge();
 }
-// Login por e-mail e senha e cadastro de novos usuários. Quem se cadastra fica sem função até o dev definir (Protocolo, Despacho ou Deliberação), em Usuários.
+// Login por e-mail e senha e cadastro de novos usuários. Quem se cadastra fica sem função até o dev definir (Protocolo, Despacho, Deliberação ou Jurídico), em Usuários.
 let regBusy = false;
 const AUTH_ERR = { "auth/invalid-credential": "E-mail ou senha incorretos.", "auth/invalid-login-credentials": "E-mail ou senha incorretos.", "auth/wrong-password": "E-mail ou senha incorretos.", "auth/user-not-found": "E-mail ou senha incorretos.", "auth/invalid-email": "E-mail inválido.", "auth/email-already-in-use": "Este e-mail já está cadastrado. Use a aba Entrar.", "auth/weak-password": "A senha deve ter pelo menos 6 caracteres.", "auth/too-many-requests": "Muitas tentativas. Aguarde alguns minutos e tente de novo.", "auth/network-request-failed": "Sem conexão. Tente novamente.", "auth/operation-not-allowed": "O login por e-mail e senha não está ativado no Firebase.", "auth/user-disabled": "Esta conta foi desativada." };
 const authErr = (e) => (e.code ? AUTH_ERR[e.code] || "Não foi possível concluir (" + e.code + ")." : e.message);
@@ -395,21 +397,25 @@ function onboardingView(user, first) {
 }
 
 // ---------- avisos dentro da página (contador e alerta enquanto o sistema está aberto)
-let badge = null, timer = null;
+let badge = null, editBadge = null, unreadBadge = null, timer = null;
+const setBadge = (id, n) => { const el = $("#" + id); if (el) { el.hidden = !n; el.textContent = n > 99 ? "99+" : n || ""; } };
 function paintBadge() {
-  const n = badge || 0, el = $("#nb-prot");
-  if (el) { el.hidden = !n; el.textContent = n > 99 ? "99+" : n || ""; }
-  document.title = (n ? `(${n}) ` : "") + "ProtoWeb" + (org ? " · " + org.name : "");
+  const n = badge || 0, e = editBadge || 0, u = unreadBadge || 0;
+  setBadge("nb-prot", n); setBadge("nb-edit", e); setBadge("nb-notif", u);
+  const tot = n + e + u;
+  document.title = (tot ? `(${tot}) ` : "") + "ProtoWeb" + (org ? " · " + org.name : "");
 }
 async function poll() {
   if (!me || !staff()) return;
   try {
-    const { count } = await api("/api/notifications", { quiet: true });
-    const prev = badge; badge = count; paintBadge();
-    if (prev !== null && count > prev) toast("Há um protocolo aguardando a sua ação.");
+    const { count, edits = 0, unread = 0 } = await api("/api/notifications", { quiet: true });
+    const pc = badge, pe = editBadge, pu = unreadBadge; badge = count; editBadge = edits; unreadBadge = unread; paintBadge();
+    if (pc !== null && count > pc) toast("Há um protocolo aguardando a sua ação.");
+    if (pe !== null && edits > pe) toast("Nova solicitação de edição aguardando a sua autorização.");
+    else if (pu !== null && unread > pu) toast("Você tem uma nova notificação.");
   } catch { /* tenta de novo no próximo ciclo */ }
 }
-function startNotifications() { clearInterval(timer); badge = null; poll(); timer = setInterval(poll, 20000); }
+function startNotifications() { clearInterval(timer); badge = editBadge = unreadBadge = null; poll(); timer = setInterval(poll, 20000); }
 async function logout() {
   clearInterval(timer); routeGen++; me = null; org = null; // zera antes de sair: nenhuma tela tenta chamar a API sem sessão
   try { await signOut(auth); } finally { location.hash = ""; }
@@ -417,12 +423,20 @@ async function logout() {
 
 // ---------- fluxo de tramitação: funções de apoio
 // Fluxo definitivo: Protocolo → Despacho → Deliberação → (volta ao) Protocolo → Arquivamento. Sem setores externos e sem links temporários.
-const STEP = { u1: "Protocolo", u2: "Despacho", u3: "Deliberação", sector: "Setor (antigo)" };
+const STEP = { u1: "Protocolo", u2: "Despacho", u3: "Deliberação", u4: "Jurídico", sector: "Setor (antigo)" };
+const ROLE = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", user4: "Jurídico" };
+const FIELD_LABEL = { protocol_number: "Nº do protocolo", oficio_number: "Nº do ofício", entry_date: "Data", entry_time: "Hora", subject: "Assunto", description: "Descrição", comment: "Texto registrado" };
+const same = (a, b) => (a ?? "") === (b ?? "");
+const cut = (v, n = 220) => { v = String(v ?? ""); return v.length > n ? v.slice(0, n) + "…" : v; };
+const fmtVal = (f, v) => (v == null || v === "" ? '<i class="muted">(vazio)</i>' : esc(f === "entry_date" ? fmtDay(v) : cut(v)));
+// Lista "campo: antes → depois" de uma edição ({ campo: { from, to } }).
+const chgList = (changes) => `<ul class="chg">${Object.entries(changes || {}).map(([f, v]) => `<li><b>${FIELD_LABEL[f] || f}</b>: <span class="old pw">${fmtVal(f, v.from)}</span> → <span class="new pw">${fmtVal(f, v.to)}</span></li>`).join("")}</ul>`;
 const staff = () => me.role === "dev" || me.step > 0;
 const canNew = () => me.step === 1;
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const fmtWa = (p) => (p ? `+${p.slice(0, 2)} (${p.slice(2, 4)}) ${p.slice(4, -4)}-${p.slice(-4)}` : "—");
-const stageChip = (p) => p.closed_at ? '<span class="chip respondido">Arquivado</span>' : p.stage === "u2" ? '<span class="chip u">No Despacho</span>' : p.stage === "u3" ? '<span class="chip u">Na Deliberação</span>' : '<span class="chip visualizado">Aguardando arquivamento</span>';
+const pendChip = (p) => (p.pending_exec && !p.closed_at ? ' <span class="chip pend">Pendente-Executivo</span>' : "");
+const stageChip = (p) => (p.closed_at ? '<span class="chip respondido">Arquivado</span>' : p.stage === "u2" ? `<span class="chip u">No Despacho${p.jur_phase === 2 ? " (via Jurídico)" : ""}</span>` : p.stage === "u3" ? '<span class="chip u">Na Deliberação</span>' : p.stage === "u4" ? '<span class="chip u">No Jurídico</span>' : '<span class="chip visualizado">Aguardando arquivamento</span>')+pendChip(p);
 const confirmDo = (text, fn) => dialog(`<h2>Confirmar</h2><p>${text}</p>`, { ok: "Confirmar", onOk: fn });
 const prevBox = (x, label) => x ? `<div class="msg"><small>${label}: <b>${esc(x.author || STEP[x.holder])}</b> · ${fmt(x.exited_at)}</small>${x.comment ? `<div class="pw">${esc(x.comment)}</div>` : ""}</div>` : "";
 
@@ -446,11 +460,15 @@ function offerWhatsApp({ phone, text }) {
 
 // Uma passagem do processo, com a descrição do que foi feito em cada etapa (histórico interno).
 const pwl = (label, text) => `${label}: <span class="pw">${esc(text)}</span>`;
-function stepLi(st, p, files, recs) {
+// Cada função só edita o texto que ela mesma registrou (a etapa de registro do Protocolo se edita pelos dados do protocolo).
+const canEditStep = (st) => !!me.step && !st.recipient_id && !!st.exited_at && (st.holder === "u1" ? st.leg === "volta" && me.step === 1 : st.leg === "ida" && ({ u2: 2, u3: 3, u4: 4 })[st.holder] === me.step);
+function stepLi(st, p, files, recs, prev) {
   const att = files.filter((f) => f.step_id === st.id), pdfs = att.filter((f) => f.mime_type === "application/pdf");
   const person = st.author || st.viewer, L = [], who = (v) => (v ? ` por <b>${esc(v)}</b>` : "");
   const seen = () => st.viewed_at ? `Visualizado${who(st.viewer)} em ${fmt(st.viewed_at)}` : !st.exited_at && st.entered_at ? "Ainda não visualizado" : "";
   const files2 = () => { if (pdfs.length) L.push(`Documento(s) anexado(s): ${pdfs.map((f) => esc(f.file_name)).join("; ")}`); };
+  const ofs = () => { if (pdfs.length) L.push(`Ofício(s) anexado(s): ${pdfs.map((f) => esc(f.file_name)).join("; ")}`); };
+  const fromJur = prev?.holder === "u4", fromDel = prev?.holder === "u3";
   let title = STEP[st.holder];
   if (st.holder === "u1" && st.leg === "ida") {
     L.push(`Protocolo registrado: nº <b>${esc(p.protocol_number)}</b> em ${fmtDay(p.entry_date)}${p.entry_time ? " às " + esc(p.entry_time) : ""}${who(st.author)}`);
@@ -460,21 +478,34 @@ function stepLi(st, p, files, recs) {
     files2();
     if (st.exited_at) L.push(`Encaminhado ao Despacho em ${fmt(st.exited_at)}${who(st.author)}`);
   } else if (st.holder === "u2" && st.leg === "ida") {
-    if (st.entered_at) L.push(`Recebido pelo Despacho em ${fmt(st.entered_at)}`);
+    if (fromJur) title = "Despacho · a pedido do Jurídico";
+    if (st.entered_at) L.push(`Recebido pelo Despacho${fromJur ? " (encaminhado pelo Jurídico)" : ""} em ${fmt(st.entered_at)}`);
     L.push(seen());
     if (st.exited_at) {
       L.push(st.comment ? pwl("Informações e ações realizadas", st.comment) : "Informações e ações realizadas: não registradas");
       files2();
-      L.push(`Encaminhado à Deliberação em ${fmt(st.exited_at)}${who(st.author)}`);
+      L.push(st.to_holder === "u4" ? `Devolvido ao Jurídico em ${fmt(st.exited_at)}${who(st.author)}` : `Encaminhado à Deliberação em ${fmt(st.exited_at)}${who(st.author)}`);
     } else if (st.entered_at) L.push("Em andamento no Despacho");
   } else if (st.holder === "u3" && st.leg === "ida") {
-    if (st.entered_at) L.push(`Recebido pela Deliberação em ${fmt(st.entered_at)}`);
+    if (fromJur) title = "Deliberação · retorno do Jurídico";
+    if (st.entered_at) L.push(`Recebido pela Deliberação${fromJur ? " (retorno do Jurídico)" : ""} em ${fmt(st.entered_at)}`);
     L.push(seen());
     if (st.exited_at) {
       L.push(st.comment ? pwl("Informações e decisões tomadas", st.comment) : "Informações e decisões tomadas: não registradas");
-      if (pdfs.length) L.push(`Ofício(s) anexado(s): ${pdfs.map((f) => esc(f.file_name)).join("; ")}`);
-      L.push(`Encaminhado ao Protocolo para arquivamento em ${fmt(st.exited_at)}${who(st.author)}`);
+      ofs();
+      L.push(st.to_holder === "u4" ? `Encaminhado ao Jurídico (fluxo Jurídico - Administrativo) em ${fmt(st.exited_at)}${who(st.author)}`
+        : st.to_holder === "arq" ? `Processo finalizado e arquivado pela Deliberação em ${fmt(st.exited_at)}${who(st.author)}`
+        : `Encaminhado ao Protocolo para arquivamento em ${fmt(st.exited_at)}${who(st.author)}`);
     } else if (st.entered_at) L.push("Em andamento na Deliberação");
+  } else if (st.holder === "u4" && st.leg === "ida") {
+    if (prev?.holder === "u2") title = "Jurídico · retorno do Despacho";
+    if (st.entered_at) L.push(`Recebido pelo Jurídico${fromDel ? " (encaminhado pela Deliberação)" : prev?.holder === "u2" ? " (devolvido pelo Despacho)" : ""} em ${fmt(st.entered_at)}`);
+    L.push(seen());
+    if (st.exited_at) {
+      L.push(st.comment ? pwl("Informações e decisões tomadas", st.comment) : "Informações e decisões tomadas: não registradas");
+      ofs();
+      L.push(st.to_holder === "u2" ? `Encaminhado ao Despacho em ${fmt(st.exited_at)}${who(st.author)}` : `Encaminhado à Deliberação em ${fmt(st.exited_at)}${who(st.author)}`);
+    } else if (st.entered_at) L.push("Em andamento no Jurídico");
   } else if (st.holder === "u1" && st.leg === "volta") {
     title = "Protocolo · retorno e arquivamento";
     if (st.entered_at) L.push(`Recebido de volta da Deliberação em ${fmt(st.entered_at)}`);
@@ -486,14 +517,44 @@ function stepLi(st, p, files, recs) {
     } else L.push("Aguardando arquivamento pelo Protocolo");
   }
   const done = !!st.exited_at, cur = !done && !!st.entered_at;
-  return `<li class="${done ? "done" : cur ? "cur" : "wait"}"><span class="dot">${done ? ICON.ok : ""}</span><div><b>${title}${person ? ` · <span class="who2">${esc(person)}</span>` : ""}</b>${L.filter(Boolean).map((l) => `<div class="when">${l}</div>`).join("")}</div></li>`;
+  const edit = canEditStep(st) ? `<div class="when noprint"><button type="button" class="btn sec sm" data-es="${st.id}">Editar texto</button></div>` : "";
+  return `<li class="${done ? "done" : cur ? "cur" : "wait"}"><span class="dot">${done ? ICON.ok : ""}</span><div><b>${title}${person ? ` · <span class="who2">${esc(person)}</span>` : ""}</b>${L.filter(Boolean).map((l) => `<div class="when">${l}</div>`).join("")}${edit}</div></li>`;
 }
-const curStep = (st) => !st.recipient_id && (st.leg === "ida" ? ["u1", "u2", "u3"].includes(st.holder) : st.holder === "u1"); // sem os envios antigos a setores
-const histList = (d) => `<ol class="stp">${d.steps.filter(curStep).map((st) => stepLi(st, d.protocol, d.files, d.recipients)).join("")}${d.protocol.closed_at ? `<li class="done"><span class="dot">${ICON.ok}</span><div><b>Ciclo encerrado (arquivado)</b><div class="when">Processo arquivado em ${fmt(d.protocol.closed_at)}. Não há mais movimentações.</div></div></li>` : ""}</ol>`;
+const curStep = (st) => !st.recipient_id && (st.leg === "ida" ? ["u1", "u2", "u3", "u4"].includes(st.holder) : st.holder === "u1"); // sem os envios antigos a setores
+const histList = (d) => { const list = d.steps.filter(curStep); return `<ol class="stp">${list.map((st, i) => stepLi(st, d.protocol, d.files, d.recipients, list[i - 1])).join("")}${d.protocol.closed_at ? `<li class="done"><span class="dot">${ICON.ok}</span><div><b>Ciclo encerrado (arquivado)</b><div class="when">Processo arquivado em ${fmt(d.protocol.closed_at)}. Não há mais movimentações.</div></div></li>` : ""}</ol>`; };
+
+// ---------- edição controlada: nada é aplicado na hora; o Despacho autoriza ou rejeita
+const editNote = `<p class="muted">A edição <b>não é aplicada na hora</b>: ela é enviada ao Despacho, que autoriza ou rejeita. Você recebe o resultado em Notificações.</p>`;
+function editProtocolDialog(p) {
+  dialog(`<h2>Editar dados do protocolo</h2>${editNote}
+    <div class="frow3" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="field"><label for="ed-n">Número do protocolo</label><input id="ed-n" maxlength="40" value="${esc(p.protocol_number)}" autocomplete="off"></div><div class="field"><label for="ed-o">Nº do ofício</label><input id="ed-o" maxlength="40" value="${esc(p.oficio_number || "")}" autocomplete="off"></div>
+    <div class="field"><label for="ed-d">Data</label><input id="ed-d" type="date" value="${esc(p.entry_date)}"></div><div class="field"><label for="ed-t">Hora</label><input id="ed-t" type="time" value="${esc(p.entry_time || "")}"></div></div>
+    <div class="field"><label for="ed-s">Assunto</label><input id="ed-s" maxlength="200" value="${esc(p.subject)}"></div>
+    <div class="field"><label for="ed-x">Descrição</label><textarea id="ed-x" maxlength="5000">${esc(p.description)}</textarea></div>
+    <div class="field"><label for="ed-r">Motivo da edição (opcional)</label><textarea id="ed-r" maxlength="1000" style="min-height:64px"></textarea></div>`, { ok: "Enviar para autorização", onOk: async (m) => {
+    const v = { protocol_number: $("#ed-n", m).value, oficio_number: $("#ed-o", m).value, entry_date: $("#ed-d", m).value, entry_time: $("#ed-t", m).value, subject: $("#ed-s", m).value, description: $("#ed-x", m).value };
+    const changes = {};
+    for (const k of Object.keys(v)) if (!same(v[k].trim(), String(p[k] ?? "").trim())) changes[k] = v[k];
+    if (!Object.keys(changes).length) throw new Error("Nenhuma alteração foi informada");
+    await api(`/api/protocols/${p.id}/edits`, { method: "POST", body: { target: "protocol", changes, reason: $("#ed-r", m).value } });
+    toast("Edição enviada ao Despacho para autorização");
+  } });
+}
+function editStepDialog(st, pid) {
+  dialog(`<h2>Editar texto registrado — ${esc(STEP[st.holder])}</h2>${editNote}
+    <div class="field"><label for="es-c">Texto</label><textarea id="es-c" maxlength="5000">${esc(st.comment || "")}</textarea></div>
+    <div class="field"><label for="es-r">Motivo da edição (opcional)</label><textarea id="es-r" maxlength="1000" style="min-height:64px"></textarea></div>`, { ok: "Enviar para autorização", onOk: async (m) => {
+    const c = $("#es-c", m).value.trim();
+    if (same(c, (st.comment || "").trim())) throw new Error("Nenhuma alteração foi informada");
+    if (!c && st.holder !== "u1") throw new Error("O texto registrado não pode ficar vazio");
+    await api(`/api/protocols/${pid}/edits`, { method: "POST", body: { target: "step", step_id: st.id, changes: { comment: c }, reason: $("#es-r", m).value } });
+    toast("Edição enviada ao Despacho para autorização");
+  } });
+}
 
 const views = {
   async config() {
-    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", nenhuma: "Sem função" }, dev = me.role === "dev";
+    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", user4: "Jurídico", nenhuma: "Sem função" }, dev = me.role === "dev";
     const o = dev ? await api("/api/org") : null;
     const mb = (b) => (b / 1048576).toFixed(b < 10485760 ? 1 : 0);
     const szb = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(b % 1073741824 ? 2 : 0).replace(".", ",") + " GB" : mb(b) + " MB");
@@ -544,13 +605,54 @@ const views = {
   // Histórico interno: todas as movimentações do processo, com o que foi feito em cada etapa. Pode ser impresso.
   async historico(id) {
     if (!id) return staffList("Histórico", "h", "hist");
-    const d = await api("/api/protocols/" + id + "?h=1"), p = d.protocol;
-    shell(`<div class="hhead"><a class="backbtn noprint" href="#/historico" title="Voltar ao histórico" aria-label="Voltar ao histórico">${ICON.back}</a><div><h1>${esc(p.protocol_number)}${p.subject ? " — " + esc(p.subject) : ""}</h1><p class="muted">${stageChip(p)}${p.closed_at ? ` &nbsp; Arquivado em ${fmt(p.closed_at)}` : ""}</p></div><button class="btn sec sm noprint" id="pr" type="button">Imprimir histórico</button></div>
+    const [d, ed] = await Promise.all([api("/api/protocols/" + id + "?h=1"), api(`/api/protocols/${id}/edits`)]), p = d.protocol;
+    const edHtml = ed.rows.length ? `<div class="panel"><h2>Alterações autorizadas</h2><ul class="elog">${ed.rows.map((r) => `<li><b>${fmt(r.decided_at)}</b> — solicitada por ${esc(r.requested_by_name)} (${ROLE[r.requested_role] || ""}), autorizada por ${esc(r.decided_by_name)} (Despacho)${chgList(r.changes)}</li>`).join("")}</ul></div>` : "";
+    shell(`<div class="hhead"><a class="backbtn noprint" href="#/historico" title="Voltar ao histórico" aria-label="Voltar ao histórico">${ICON.back}</a><div><h1>${esc(p.protocol_number)}${p.subject ? " — " + esc(p.subject) : ""}</h1><p class="muted">${stageChip(p)}${p.jur_phase ? ' <span class="chip u">Fluxo Jurídico - Administrativo</span>' : ""}${p.closed_at ? ` &nbsp; Arquivado em ${fmt(p.closed_at)}` : ""}</p>${p.pending_exec && !p.closed_at ? `<p class="muted">Pendente-Executivo desde ${fmt(p.pending_exec_at)}${p.pending_exec_by ? " · " + esc(p.pending_exec_by) : ""}${p.pending_exec_note ? ": " + esc(p.pending_exec_note) : ""}</p>` : ""}</div><button class="btn sec sm noprint" id="pr" type="button">Imprimir histórico</button></div>
       <div class="printhead"><b>${esc(org.name)}</b><div>Histórico interno de movimentações · Protocolo nº ${esc(p.protocol_number)}</div><small>Impresso em ${fmt(new Date().toISOString())} por ${esc(me.name)}</small></div>
-      <div class="hist">${d.steps.some(curStep) ? histList(d) : `<div class="panel empty">Sem movimentações registradas.</div>`}</div>`, "h");
+      <div class="hist">${d.steps.some(curStep) ? histList(d) : `<div class="panel empty">Sem movimentações registradas.</div>`}${edHtml}</div>`, "h");
     bindFiles($("main"));
+    document.querySelectorAll("[data-es]").forEach((b) => (b.onclick = () => editStepDialog(d.steps.find((x) => x.id == b.dataset.es), p.id)));
     $("#pr").onclick = () => window.print();
     poll();
+  },
+  // Solicitações de edição (só o Despacho): autorizar ou rejeitar. Nada é aplicado antes da autorização.
+  async edicoes() {
+    if (me.step !== 2) return (location.hash = "#/central/protocolos");
+    shell(`<h1>Solicitações de edição</h1><p class="muted">Nenhuma edição é aplicada na hora: toda solicitação do Protocolo, do Despacho, da Deliberação e do Jurídico fica aqui até você autorizar ou rejeitar. Ao autorizar, a alteração é aplicada e as demais funções recebem um aviso.</p>
+      <div class="tabs2" style="max-width:340px"><button type="button" id="et-p" class="on">Pendentes</button><button type="button" id="et-d">Decididas</button></div><div id="eres"></div>`, "ed");
+    let tab = "pendente";
+    const card = (e) => {
+      const pend = e.status === "pendente", lab = (f) => (f === "comment" ? `Texto do ${STEP[e.holder] || "histórico"}` : FIELD_LABEL[f] || f);
+      const chip = pend ? '<span class="chip visualizado">Pendente</span>' : e.status === "aprovada" ? '<span class="chip respondido">Autorizada</span>' : '<span class="chip falha">Rejeitada</span>';
+      const rows = e.items.map((it) => `<tr><td class="nw">${lab(it.field)}</td><td class="pw">${fmtVal(it.field, pend ? it.current : it.from)}${pend && !same(it.current, it.from) ? '<div class="exwarn">Este valor mudou desde a solicitação.</div>' : ""}</td><td class="pw">${fmtVal(it.field, it.to)}</td></tr>`).join("");
+      return `<div class="panel edit"><div class="ehead"><div><b class="num">${esc(e.protocol_number)}</b>${e.subject ? " — " + esc(e.subject) : ""}<div class="muted">Solicitado por <b>${esc(e.requested_by_name)}</b> (${ROLE[e.requested_role] || ""}) em ${fmt(e.requested_at)}${e.mine ? " · por você" : ""}</div></div>${chip}</div>
+        ${e.reason ? `<p class="pw"><b>Motivo informado:</b> ${esc(e.reason)}</p>` : ""}
+        <div class="wrap"><table class="etab"><tr><th>Campo</th><th>${pend ? "Valor atual" : "Antes"}</th><th>Proposto</th></tr>${rows}</table></div>
+        ${pend ? `<div class="acts2"><button class="btn sm" data-ap="${e.id}">Autorizar</button><button class="btn sec sm" data-rj="${e.id}">Rejeitar</button><a class="btn sec sm" style="text-decoration:none" href="#/protocolo/${e.protocol_id}">Abrir protocolo</a></div>`
+          : `<p class="muted">${e.status === "aprovada" ? "Autorizada" : "Rejeitada"} por <b>${esc(e.decided_by_name || "—")}</b> em ${fmt(e.decided_at)}${e.decision_note ? ` · Motivo: <span class="pw">${esc(e.decision_note)}</span>` : ""}</p>`}</div>`;
+    };
+    const load = guard(async () => {
+      const { rows } = await api("/api/edits?status=" + (tab === "pendente" ? "pendente" : "decididas"));
+      $("#eres").innerHTML = rows.map(card).join("") || `<div class="panel empty">${tab === "pendente" ? "Nenhuma solicitação aguardando decisão." : "Nenhuma solicitação decidida ainda."}</div>`;
+      document.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => confirmDo("Autorizar esta alteração? Ela será aplicada agora e as demais funções serão avisadas.", async () => {
+        await api(`/api/edits/${b.dataset.ap}/approve`, { method: "POST", body: {} }); toast("Alteração autorizada e aplicada"); poll(); load();
+      })));
+      document.querySelectorAll("[data-rj]").forEach((b) => (b.onclick = () => dialog(`<h2>Rejeitar solicitação</h2><p class="muted">A alteração não será aplicada. Quem pediu recebe um aviso.</p><div class="field"><label for="rj-n">Motivo (opcional)</label><textarea id="rj-n" maxlength="1000"></textarea></div>`, { ok: "Rejeitar", onOk: async (m) => {
+        await api(`/api/edits/${b.dataset.rj}/reject`, { method: "POST", body: { note: $("#rj-n", m).value } }); toast("Solicitação rejeitada"); poll(); load();
+      } })));
+    });
+    const setTab = (t) => { tab = t; $("#et-p").classList.toggle("on", t === "pendente"); $("#et-d").classList.toggle("on", t !== "pendente"); load(); };
+    $("#et-p").onclick = () => setTab("pendente"); $("#et-d").onclick = () => setTab("decididas");
+    load(); poll();
+  },
+  // Notificações: novas solicitações (Despacho) e alterações realizadas (demais funções).
+  async notificacoes() {
+    if (me.role === "dev") return (location.hash = "#/central/usuarios");
+    const { rows } = await api("/api/notifications/list");
+    const link = (r) => (r.kind === "edit_request" ? (me.step === 2 ? `<a href="#/edicoes">Ver solicitação</a>` : "") : r.protocol_id ? `<a href="#/protocolo/${r.protocol_id}">Abrir protocolo</a>` : "");
+    shell(`<h1>Notificações</h1><p class="muted">${me.step === 2 ? "Novas solicitações de edição e o resultado das decisões aparecem aqui." : "Avisos sobre as alterações realizadas nos protocolos. Toda edição só é aplicada depois que o Despacho autoriza."}</p>
+      ${rows.map((r) => `<div class="panel nitem ${r.read_at ? "" : "unread"}"><div class="muted">${fmt(r.created_at)}${r.read_at ? "" : ' &nbsp;<span class="newb">Nova</span>'}</div><p class="pw">${esc(r.message)}</p>${r.kind === "edit_applied" && r.changes ? chgList(r.changes) : ""}${link(r)}</div>`).join("") || `<div class="panel empty">Nenhuma notificação.</div>`}`, "nt");
+    if (rows.some((r) => !r.read_at)) { try { await api("/api/notifications/read", { method: "POST", quiet: true }); } catch {} poll(); }
   },
   async protocolos() { await staffList("Protocolos", "l", "prot"); },
   // Novo protocolo: exclusivo do Protocolo. Sobe o PDF, registra protocolo e data e encaminha ao Despacho.
@@ -576,8 +678,8 @@ const views = {
   async usuarios() {
     if (me.role !== "dev") return (location.hash = "#/central/protocolos");
     const users = await api("/api/users");
-    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", nenhuma: "Sem função" };
-    shell(`<h1>Usuários</h1><p class="muted">Cada pessoa se cadastra com e-mail e senha e entra na organização com o código de convite (veja em Configurações), ficando <b>sem função</b>. Aqui você define Protocolo, Despacho ou Deliberação e bloqueia acessos. Só existe um Dev: quem fez o primeiro acesso. Quem mudar de função precisa atualizar a página.</p>
+    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", user4: "Jurídico", nenhuma: "Sem função" };
+    shell(`<h1>Usuários</h1><p class="muted">Cada pessoa se cadastra com e-mail e senha e entra na organização com o código de convite (veja em Configurações), ficando <b>sem função</b>. Aqui você define Protocolo, Despacho, Deliberação ou Jurídico e bloqueia acessos. Só existe um Dev: quem fez o primeiro acesso. Quem mudar de função precisa atualizar a página.</p>
     <div class="wrap"><table><tr><th>Nome</th><th>E-mail</th><th>Função</th><th>Acesso</th><th></th></tr>${users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${F[u.funcao] || "Sem função"}</td><td>${u.active ? "Ativo" : "Bloqueado"}</td><td class="nw"><button class="btn sec sm" data-u="${u.id}">Editar</button>${u.id !== me.id ? ` <button class="btn sec sm" data-del="${u.id}">Excluir</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="5" class="empty">Nenhum usuário.</td></tr>`}</table></div>`, "u");
     document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
       const u = users.find((x) => x.id == b.dataset.del);
@@ -585,7 +687,7 @@ const views = {
     }));
     document.querySelectorAll("[data-u]").forEach((b) => (b.onclick = () => {
       const u = users.find((x) => x.id == b.dataset.u), self = u.id === me.id;
-      dialog(`<h2>${esc(u.name)}</h2><div class="field"><label for="ust">Função</label><select id="ust" ${self ? "disabled" : ""}><option value="nenhuma">Sem função</option>${[["user1", "Protocolo — registra protocolos e arquiva os processos"], ["user2", "Despacho — registra informações e ações e encaminha à Deliberação"], ["user3", "Deliberação — registra informações e decisões e devolve ao Protocolo"], ["dev", "Dev — acesso total (único)"]].filter(([v]) => v !== "dev" || u.funcao === "dev").map(([v, t]) => `<option value="${v}" ${u.funcao === v ? "selected" : ""}>${t}</option>`).join("")}</select></div><label class="checks"><span><input type="checkbox" id="ua" ${u.active ? "checked" : ""}> Acesso ao sistema ativo</span></label>`, { ok: "Salvar", onOk: async () => {
+      dialog(`<h2>${esc(u.name)}</h2><div class="field"><label for="ust">Função</label><select id="ust" ${self ? "disabled" : ""}><option value="nenhuma">Sem função</option>${[["user1", "Protocolo — registra protocolos e arquiva os processos"], ["user2", "Despacho — registra informações e ações e encaminha à Deliberação"], ["user3", "Deliberação — registra informações e decisões; encaminha ao Protocolo ou ao Jurídico"], ["user4", "Jurídico — recebe da Deliberação, encaminha ao Despacho e devolve à Deliberação"], ["dev", "Dev — acesso total (único)"]].filter(([v]) => v !== "dev" || u.funcao === "dev").map(([v, t]) => `<option value="${v}" ${u.funcao === v ? "selected" : ""}>${t}</option>`).join("")}</select></div><label class="checks"><span><input type="checkbox" id="ua" ${u.active ? "checked" : ""}> Acesso ao sistema ativo</span></label>`, { ok: "Salvar", onOk: async () => {
         await api("/api/users/" + u.id, { method: "PUT", body: { active: $("#ua").checked, role: $("#ust").value } });
         toast("Alterações salvas. A pessoa precisa atualizar a página."); route();
       } });
@@ -595,7 +697,7 @@ const views = {
   async dev() {
     if (me.role !== "dev") return (location.hash = "#/central/protocolos");
     const ops = [["usuarios", "Apagar todos os usuários (menos o seu)"], ["tudo", "Apagar tudo: protocolos e usuários (menos o seu)"]];
-    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", nenhuma: "Sem função" };
+    const F = { dev: "Dev", user1: "Protocolo", user2: "Despacho", user3: "Deliberação", user4: "Jurídico", nenhuma: "Sem função" };
     const wusers = await api("/api/users");
     shell(`<h1>Dev · Backup e limpeza de dados</h1>
     <div class="panel"><h2>Backup dos dados do sistema</h2><p class="muted">Baixa um arquivo (.json) com usuários, protocolos, andamentos (histórico) e a lista de arquivos. Os PDFs em si ficam guardados na nuvem (R2) e não vão dentro do arquivo. O arquivo tem dados pessoais: guarde em local seguro. Faça o backup antes de apagar qualquer coisa.</p>
@@ -672,33 +774,62 @@ const views = {
       }));
     });
   },
-  // Painel do protocolo: dados, documentos e a ação da etapa (Despacho, Deliberação ou arquivamento).
+  // Painel do protocolo: dados, documentos e a ação da etapa (Despacho, Deliberação, Jurídico ou arquivamento).
   async protocolo(pid) {
     const d = await api("/api/protocols/" + pid), { protocol: p, steps } = d, files = d.files.filter((f) => !f.recipient_id), dev = me.role === "dev";
-    const s = me.step || (dev ? ({ u2: 2, u3: 3, sector: 1 })[p.stage] || 0 : 0), open = !p.closed_at;
-    const pdfs = files.filter((f) => f.mime_type === "application/pdf" && f.holder !== "u3"), oficios = files.filter((f) => f.holder === "u3");
+    const s = me.step || (dev ? ({ u2: 2, u3: 3, u4: 4, sector: 1 })[p.stage] || 0 : 0), open = !p.closed_at, ph = p.jur_phase || 0;
+    const pdfs = files.filter((f) => f.mime_type === "application/pdf" && !["u3", "u4"].includes(f.holder)), oficios = files.filter((f) => f.holder === "u3"), juridico = files.filter((f) => f.holder === "u4");
     const prev = steps.filter((x) => !x.recipient_id && x.leg === "ida" && x.exited_at).pop();
+    const recv = prev ? "Recebido " + ({ u1: "do Protocolo", u2: "do Despacho", u3: "da Deliberação", u4: "do Jurídico" })[prev.holder] : "Recebido de";
+    const area = (id, label, ph2) => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" required maxlength="5000" placeholder="${ph2}"></textarea></div>`;
+    const ofic = pdfField("of", "Ofício (PDF, opcional) — fica anexado ao processo, junto com os demais arquivos", { multiple: true });
     let act = "";
-    if (open && p.stage === "u2" && s === 2) act = `<div class="panel act"><h2>Despacho — registrar e encaminhar à Deliberação</h2>${prevBox(prev, "Recebido de")}<form id="ff"><div class="field"><label for="fd">Informações e ações realizadas</label><textarea id="fd" required maxlength="5000" placeholder="Descreva o que foi analisado e as ações realizadas no Despacho."></textarea></div><button class="btn">Encaminhar à Deliberação</button></form></div>`;
-    else if (open && p.stage === "u3" && s === 3) act = `<div class="panel act"><h2>Deliberação — registrar e encaminhar ao Protocolo</h2>${prevBox(prev, "Despacho")}<form id="ff"><div class="field"><label for="fd">Informações e decisões tomadas</label><textarea id="fd" required maxlength="5000" placeholder="Descreva as informações e as decisões tomadas na Deliberação."></textarea></div>${pdfField("of", "Ofício (PDF, opcional) — fica anexado ao processo, junto com os demais arquivos", { multiple: true })}${waSection("wa")}<p class="muted">Ao encaminhar, o processo volta ao Protocolo para ser arquivado.</p><button class="btn">Encaminhar ao Protocolo</button></form></div>`;
-    else if (open && p.stage === "sector" && s === 1) act = `<div class="panel act"><h2>Arquivamento</h2>${prevBox(prev, "Recebido da Deliberação")}<form id="af"><div class="field"><label for="ac">Observação do arquivamento (opcional)</label><textarea id="ac" maxlength="5000"></textarea></div><p class="muted">Ao arquivar, o ciclo do histórico é encerrado e não pode ser reaberto.</p><button class="btn">Arquivar processo</button></form></div>`;
+    if (open && p.stage === "u2" && s === 2) {
+      const back = ph === 2; // Despacho a pedido do Jurídico: devolve ao Jurídico
+      act = `<div class="panel act"><h2>Despacho — registrar e ${back ? "devolver ao Jurídico" : "encaminhar à Deliberação"}</h2>${prevBox(prev, recv)}<form id="ff">${area("fd", "Informações e ações realizadas", "Descreva o que foi analisado e as ações realizadas no Despacho.")}<button class="btn">${back ? "Devolver ao Jurídico" : "Encaminhar à Deliberação"}</button></form></div>`;
+    } else if (open && p.stage === "u3" && s === 3) {
+      const dest = `<div class="field dest"><span class="dlab">Encaminhamento</span>
+        <label><input type="radio" name="dest" value="protocolo" checked><span><b>Protocolo</b> — o processo volta ao Protocolo para ser arquivado</span></label>
+        <label><input type="radio" name="dest" value="juridico"><span><b>Jurídico</b> — fluxo Jurídico - Administrativo: segue ao Jurídico, depois ao Despacho, volta ao Jurídico e retorna à Deliberação</span></label>
+        ${ph === 4 ? `<label><input type="radio" name="dest" value="arquivar"><span><b>Finalizar e arquivar</b> — a Deliberação encerra o processo, sem passar pelo Protocolo</span></label>` : ""}</div>`;
+      const pend = p.pending_exec ? `<div class="pendbox"><b>Pendente-Executivo</b> desde ${fmt(p.pending_exec_at)}${p.pending_exec_by ? " · " + esc(p.pending_exec_by) : ""}${p.pending_exec_note ? `<div class="pw">${esc(p.pending_exec_note)}</div>` : ""}<p class="muted">O processo segue na Deliberação, sinalizado como aguardando uma tratativa externa. Para encaminhar, retome o fluxo.</p><button type="button" class="btn sec sm" id="pend-off">Retomar fluxo</button></div>`
+        : `<div class="pendbox off"><button type="button" class="btn sec sm" id="pend-on">Marcar como Pendente-Executivo</button><span class="muted"> Use quando a operação depender de uma resolução externa. Só altera o status; nada do que já foi feito é perdido.</span></div>`;
+      act = `<div class="panel act"><h2>Deliberação — registrar e encaminhar</h2>${prevBox(prev, recv)}${pend}<form id="ff">${area("fd", "Informações e decisões tomadas", "Descreva as informações e as decisões tomadas na Deliberação.")}${ofic}${waSection("wa")}${dest}<button class="btn">Encaminhar</button></form></div>`;
+    } else if (open && p.stage === "u4" && s === 4) {
+      // Jurídico: mesmo layout da Deliberação, sem o campo de WhatsApp
+      const toDesp = ph === 1;
+      act = `<div class="panel act"><h2>Jurídico — registrar e encaminhar ${toDesp ? "ao Despacho" : "à Deliberação"}</h2>${prevBox(prev, recv)}<form id="ff">${area("fd", "Informações e decisões tomadas", "Descreva as informações e as decisões tomadas no Jurídico.")}${ofic}<p class="muted">${toDesp ? "Ao encaminhar, o processo segue para o Despacho e depois retorna ao Jurídico." : "Ao encaminhar, o processo retorna à Deliberação."}</p><button class="btn">${toDesp ? "Encaminhar ao Despacho" : "Encaminhar à Deliberação"}</button></form></div>`;
+    } else if (open && p.stage === "sector" && s === 1) act = `<div class="panel act"><h2>Arquivamento</h2>${prevBox(prev, "Recebido da Deliberação")}<form id="af"><div class="field"><label for="ac">Observação do arquivamento (opcional)</label><textarea id="ac" maxlength="5000"></textarea></div><p class="muted">Ao arquivar, o ciclo do histórico é encerrado e não pode ser reaberto.</p><button class="btn">Arquivar processo</button></form></div>`;
     shell(`<p><a class="backbtn" href="#/central/protocolos" title="Voltar à lista" aria-label="Voltar à lista">${ICON.back}</a></p><h1>${esc(p.protocol_number)}${p.subject ? " — " + esc(p.subject) : ""}</h1>
-    <div class="panel"><p><b>Ato administrativo nº ${esc(p.protocol_number)}</b> &nbsp; ${stageChip(p)}</p>${p.closed_at ? `<p class="exwarn ok">Processo arquivado em ${fmt(p.closed_at)}. O ciclo do histórico está encerrado.</p>` : ""}<p class="muted">Protocolado em ${fmtDay(p.entry_date)}${p.entry_time ? " às " + esc(p.entry_time) : ""}${p.oficio_number ? " · Ofício nº " + esc(p.oficio_number) : ""}</p><p class="pw">${esc(p.description)}</p>${p.review_description ? `<h3 class="sech">Informações e ações do Despacho</h3><p class="pw">${esc(p.review_description)}</p>` : ""}<h2 class="sech">Documento e anexos</h2>${fileList(pdfs) || '<p class="muted">Sem arquivos.</p>'}${oficios.length ? `<h3 class="sech">Ofício da Deliberação</h3>${fileList(oficios)}` : ""}<p><a class="btn sec sm" style="text-decoration:none" href="#/historico/${p.id}">Ver histórico de movimentações</a> ${dev ? `<button class="btn sec sm" id="dp">Excluir protocolo</button>` : ""}</p></div>
+    <div class="panel"><p><b>Ato administrativo nº ${esc(p.protocol_number)}</b> &nbsp; ${stageChip(p)}${ph ? ' <span class="chip u">Fluxo Jurídico - Administrativo</span>' : ""}</p>${p.closed_at ? `<p class="exwarn ok">Processo arquivado em ${fmt(p.closed_at)}. O ciclo do histórico está encerrado.</p>` : ""}<p class="muted">Protocolado em ${fmtDay(p.entry_date)}${p.entry_time ? " às " + esc(p.entry_time) : ""}${p.oficio_number ? " · Ofício nº " + esc(p.oficio_number) : ""}</p><p class="pw">${esc(p.description)}</p>${p.review_description ? `<h3 class="sech">Informações e ações do Despacho</h3><p class="pw">${esc(p.review_description)}</p>` : ""}<h2 class="sech">Documento e anexos</h2>${fileList(pdfs) || '<p class="muted">Sem arquivos.</p>'}${oficios.length ? `<h3 class="sech">Ofício da Deliberação</h3>${fileList(oficios)}` : ""}${juridico.length ? `<h3 class="sech">Documentos do Jurídico</h3>${fileList(juridico)}` : ""}<p><a class="btn sec sm" style="text-decoration:none" href="#/historico/${p.id}">Ver histórico de movimentações</a> ${me.step ? `<button class="btn sec sm" id="ep">Editar dados</button>` : ""} ${dev ? `<button class="btn sec sm" id="dp">Excluir protocolo</button>` : ""}</p></div>
     ${act}`, "l");
     bindFiles($("main")); poll();
+    if ($("#ep")) $("#ep").onclick = () => editProtocolDialog(p);
+    if ($("#pend-on")) $("#pend-on").onclick = () => dialog(`<h2>Marcar como Pendente-Executivo</h2><p class="muted">O processo continua na Deliberação e nada é cancelado. Os demais envolvidos passam a ver que ele aguarda uma tratativa externa.</p><div class="field"><label for="pe-n">O que está pendente? (opcional)</label><textarea id="pe-n" maxlength="1000" style="min-height:80px"></textarea></div>`, { ok: "Marcar como pendente", onOk: async (m) => {
+      await api(`/api/protocols/${pid}/pending`, { method: "POST", body: { pending: true, note: $("#pe-n", m).value } }); toast("Status alterado para Pendente-Executivo"); route();
+    } });
+    if ($("#pend-off")) $("#pend-off").onclick = () => confirmDo("Retomar o fluxo? O status Pendente-Executivo será removido.", async () => {
+      await api(`/api/protocols/${pid}/pending`, { method: "POST", body: { pending: false } }); toast("Fluxo retomado"); route();
+    });
     if ($("#dp")) $("#dp").onclick = () => confirmPwd({ title: "Excluir protocolo", html: `<p>Excluir o protocolo <b>${esc(p.protocol_number)}</b>, os arquivos e o histórico definitivamente? Não dá para desfazer.</p>`, run: async () => { await api("/api/protocols/" + pid, { method: "DELETE" }); toast("Protocolo excluído"); location.hash = "#/central/protocolos"; } });
     const subj = p.subject ? " — " + p.subject : "";
     clearDraft = $("#ff") ? keepDraft($("#ff"), "p" + pid) : $("#af") ? keepDraft($("#af"), "a" + pid) : () => {};
     if ($("#ff")) $("#ff").onsubmit = guard(async (e) => {
       e.preventDefault();
       const txt = $("#fd").value.trim();
+      if (p.pending_exec) throw new Error("O processo está Pendente-Executivo. Retome o fluxo antes de encaminhar");
       if (!txt) throw new Error(s === 2 ? "Descreva as informações e ações realizadas" : "Descreva as informações e decisões tomadas");
-      const wa = s === 3 ? waRead("wa", `Protocolo nº ${p.protocol_number}${subj} foi encaminhado ao Protocolo para arquivamento. ${org.name}`) : null; // WhatsApp: só na Deliberação
-      confirmDo(s === 2 ? "Encaminhar à Deliberação? Essa ação não pode ser desfeita." : "Encaminhar ao Protocolo para arquivamento? Essa ação não pode ser desfeita.", async () => {
-        const file_ids = s === 3 ? await uploadFiles($("#of")) : [];
-        await api(`/api/protocols/${pid}/forward`, { method: "POST", body: { description: txt, file_ids } });
+      const to = s === 3 ? ($("input[name=dest]:checked")?.value || "protocolo") : null;
+      const wa = s === 3 ? waRead("wa", `Protocolo nº ${p.protocol_number}${subj} ${to === "arquivar" ? "foi finalizado e arquivado." : to === "juridico" ? "foi encaminhado ao Jurídico." : "foi encaminhado ao Protocolo para arquivamento."} ${org.name}`) : null; // WhatsApp: só na Deliberação
+      const ask = s === 2 ? (ph === 2 ? "Devolver ao Jurídico?" : "Encaminhar à Deliberação?")
+        : s === 4 ? (ph === 1 ? "Encaminhar ao Despacho?" : "Encaminhar à Deliberação?")
+        : to === "juridico" ? "Encaminhar ao Jurídico (fluxo Jurídico - Administrativo)?" : to === "arquivar" ? "Finalizar e arquivar este processo? O ciclo do histórico será encerrado e não poderá ser reaberto." : "Encaminhar ao Protocolo para arquivamento?";
+      const done = s === 2 ? (ph === 2 ? "Devolvido ao Jurídico" : "Encaminhado à Deliberação") : s === 4 ? (ph === 1 ? "Encaminhado ao Despacho" : "Encaminhado à Deliberação") : to === "juridico" ? "Encaminhado ao Jurídico" : to === "arquivar" ? "Processo arquivado" : "Encaminhado ao Protocolo";
+      confirmDo(ask + (to === "arquivar" ? "" : " Essa ação não pode ser desfeita."), async () => {
+        const file_ids = s === 3 || s === 4 ? await uploadFiles($("#of")) : [];
+        await api(`/api/protocols/${pid}/forward`, { method: "POST", body: { description: txt, file_ids, to } });
         clearDraft();
-        poll(); toast(s === 2 ? "Encaminhado à Deliberação" : "Encaminhado ao Protocolo"); location.hash = "#/central/protocolos";
+        poll(); toast(done); location.hash = "#/central/protocolos";
         if (wa) offerWhatsApp(wa);
       });
     });
@@ -722,7 +853,7 @@ function archiveDialog(r, done) {
 }
 async function staffList(title, active, mode = "prot") {
   const arq = mode === "arq", hist = mode === "hist";
-  const ETAPAS = arq ? [["back", "Aguardando arquivamento"], ["done", "Arquivados"]] : [["mine", "Aguardando minha ação"], ["u2", "No Despacho"], ["u3", "Na Deliberação"], ["back", "Aguardando arquivamento"], ["done", "Arquivados"]];
+  const ETAPAS = arq ? [["back", "Aguardando arquivamento"], ["done", "Arquivados"]] : [["mine", "Aguardando minha ação"], ["u2", "No Despacho"], ["u3", "Na Deliberação"], ["u4", "No Jurídico"], ["back", "Aguardando arquivamento"], ["done", "Arquivados"]];
   shell(`<h1>${title}</h1>${arq ? `<p class="muted">Processos que voltaram da Deliberação ao Protocolo. Ao arquivar, o ciclo do histórico é encerrado.</p>` : ""}<form class="panel filters c" id="ff"><div><label for="q">Número ou assunto</label><input id="q"></div>
     <div><label for="et">Etapa</label><select id="et">${arq ? "" : '<option value="">Todas</option>'}${ETAPAS.filter((e) => e[0] !== "mine" || me.step).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
     <div><label for="fr">De</label><input id="fr" type="date"></div><div><label for="to">Até</label><input id="to" type="date"></div>
@@ -750,7 +881,8 @@ async function route() {
     let name = h[0], arg = h[1];
     if (name === "central") { name = ["protocolos", "novo", "arquivamento", "usuarios", "dev"].includes(h[1]) ? h[1] : (me.role === "dev" ? "usuarios" : "protocolos"); arg = undefined; }
     if ((name === "usuarios" || name === "dev") && me.role !== "dev") return (location.hash = home);
-    if (me.role === "dev" && (name === "historico" || name === "arquivamento" || name === "protocolos")) return (location.hash = home);
+    if (me.role === "dev" && (name === "historico" || name === "arquivamento" || name === "protocolos" || name === "edicoes" || name === "notificacoes")) return (location.hash = home);
+    if (name === "edicoes" && me.step !== 2) return (location.hash = home);
     if (name === "arquivamento" && me.step !== 1) return (location.hash = home);
     if (name === "novo" && !canNew()) return (location.hash = home);
     if (!views[name]) return (location.hash = home);
@@ -767,7 +899,7 @@ addEventListener("hashchange", revokePv);
 // Conta criada mas ainda sem função: aguarda o dev definir (Protocolo, Despacho ou Deliberação).
 function noRoleView() {
   clearInterval(timer);
-  $("#app").innerHTML = `<div class="login"><div class="panel"><img class="mark" src="protoweb.svg" alt="" width="64" height="64"><h1>ProtoWeb</h1><p class="org-l">${esc(org.name)}</p><p>Olá, <b>${esc(me.name)}</b>! Sua conta foi criada, mas ainda <b>não tem função</b> no sistema.</p><p class="muted">Peça ao dev para definir a sua função (Protocolo, Despacho ou Deliberação) e depois clique em “Verificar de novo”.</p><div class="acts2" style="justify-content:center"><button class="btn" id="re">Verificar de novo</button><button class="btn sec" id="out2">Sair</button></div></div></div>`;
+  $("#app").innerHTML = `<div class="login"><div class="panel"><img class="mark" src="protoweb.svg" alt="" width="64" height="64"><h1>ProtoWeb</h1><p class="org-l">${esc(org.name)}</p><p>Olá, <b>${esc(me.name)}</b>! Sua conta foi criada, mas ainda <b>não tem função</b> no sistema.</p><p class="muted">Peça ao dev para definir a sua função (Protocolo, Despacho, Deliberação ou Jurídico) e depois clique em “Verificar de novo”.</p><div class="acts2" style="justify-content:center"><button class="btn" id="re">Verificar de novo</button><button class="btn sec" id="out2">Sair</button></div></div></div>`;
   $("#re").onclick = guard(() => boot(auth.currentUser)); $("#out2").onclick = logout;
 }
 async function boot(user) {
