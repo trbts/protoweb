@@ -397,7 +397,7 @@ function onboardingView(user, first) {
 }
 
 // ---------- avisos dentro da página (contador e alerta enquanto o sistema está aberto)
-let badge = null, editBadge = null, unreadBadge = null, timer = null;
+let storageWarned = false, badge = null, editBadge = null, unreadBadge = null, timer = null;
 const setBadge = (id, n) => { const el = $("#" + id); if (el) { el.hidden = !n; el.textContent = n > 99 ? "99+" : n || ""; } };
 function paintBadge() {
   const n = badge || 0, e = editBadge || 0, u = unreadBadge || 0;
@@ -408,7 +408,8 @@ function paintBadge() {
 async function poll() {
   if (!me || !staff()) return;
   try {
-    const { count, edits = 0, unread = 0 } = await api("/api/notifications", { quiet: true });
+    const { count, edits = 0, unread = 0, storage_warn = false } = await api("/api/notifications", { quiet: true });
+    if (storage_warn && !storageWarned) { storageWarned = true; toast("Aviso: o armazenamento está perto de 10 GB. Os envios continuam normais."); }
     const pc = badge, pe = editBadge, pu = unreadBadge; badge = count; editBadge = edits; unreadBadge = unread; paintBadge();
     if (pc !== null && count > pc) toast("Há um protocolo aguardando a sua ação.");
     if (pe !== null && edits > pe) toast("Nova solicitação de edição aguardando a sua autorização.");
@@ -568,10 +569,10 @@ const views = {
       <h2 class="sech">Convidar a equipe</h2>
       <p class="muted">Quem criar uma conta e informar este código entra na organização (sem função, até você definir em <a href="#/central/usuarios">Usuários</a>).</p>
       <div class="invite"><code id="inv">${esc(o.invite_code)}</code><button class="btn sec sm" id="invc">Copiar</button><button class="btn sec sm" id="invn">Gerar novo código</button></div>
-      <h2 class="sech">Plano</h2>
-      <p class="muted">Plano <b>${esc(o.plan)}</b></p>
-      <div class="usage"><span>Usuários: <b>${o.users}</b> de ${o.max_users}</span><div class="pbar2"><i style="width:${Math.min(100, (o.users / o.max_users) * 100)}%"></i></div></div>
-      <div class="usage"><span>Armazenamento: <b>${szb(o.storage_bytes)}</b> de ${szb(o.max_storage_mb * 1048576)}</span><div class="pbar2"><i style="width:${Math.min(100, (o.storage_bytes / 1048576 / o.max_storage_mb) * 100)}%"></i></div></div></div>` : "";
+      <h2 class="sech">Uso</h2>
+      <p class="muted">Usuários cadastrados: <b>${o.users}</b></p>
+      <div class="usage"><span>Armazenamento: <b>${szb(o.storage_bytes)}</b> de ${szb(o.storage_limit_mb * 1048576)}</span><div class="pbar2"><i style="width:${Math.min(100, (o.storage_bytes / 1048576 / o.storage_limit_mb) * 100)}%"></i></div></div>
+      ${o.storage_warn ? `<p class="exwarn">${o.storage_bytes >= o.storage_limit_mb * 1048576 ? "O armazenamento passou de" : "O armazenamento está perto de"} ${szb(o.storage_limit_mb * 1048576)}. É só um aviso: os envios continuam funcionando.</p>` : ""}</div></div>` : "";
     shell(`<h1>Configurações</h1><div class="cfg"><div class="panel"><h2>Meus dados</h2>${profileFields()}${avatarPicker()}<p class="muted">E-mail: ${esc(me.email)}<br>Função: <b>${F[me.funcao] || "Sem função"}</b> (definida pelo administrador)<br>Organização: <b>${esc(org.name)}</b></p><button class="btn" id="sv">Salvar dados</button></div>
       <div class="panel"><h2>Alterar senha</h2><form id="pwf" novalidate><div class="field"><label for="pw0">Senha atual</label><input id="pw0" type="password" autocomplete="current-password"></div>
       <div class="field"><label for="pw1">Nova senha (mínimo 6 caracteres)</label><input id="pw1" type="password" autocomplete="new-password"></div>
