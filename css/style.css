@@ -372,6 +372,10 @@ input.code{text-transform:uppercase;letter-spacing:2px}
 .avo[aria-pressed=true]{border-color:#551A8B;background:#f5ecff}
 .avo:focus-visible{outline:3px solid #b98cf0;outline-offset:2px}
 .avb{padding:2px}
+.avo svg{width:100%;height:100%;display:block}
+.avf{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
+.avf .avfr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.avatar.xm{padding:0}
 .avhint{margin:6px 0}
 .avhint span{font-size:12px}
 
