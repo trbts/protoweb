@@ -110,6 +110,7 @@ let clearDraft = () => {};
 // Anexos: só PDF, enviados exatamente como estão (sem compressão e sem conversão).
 const MAX_FILES = 10, MAX_MB = 50;
 const pdfField = (id, label, { multiple = false, required = false } = {}) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="file" accept="application/pdf" ${multiple ? "multiple" : ""} ${required ? "required" : ""}><div class="note">O PDF é enviado como está, sem compressão (até ${MAX_MB} MB cada).</div></div>`;
+const archFileField = (id) => pdfField(id, "Anexo do arquivamento (PDF, opcional) — fica guardado junto com o processo", { multiple: true });
 // Cada PDF é enviado separadamente (direto para o armazenamento na nuvem) e depois anexado ao protocolo pelo número do envio.
 async function uploadFiles(input) {
   const list = [...(input?.files || [])];
@@ -544,6 +545,7 @@ function stepLi(st, p, files, recs, prev) {
     if (st.exited_at) {
       L.push(`Processo arquivado em ${fmt(st.exited_at)}${who(st.author)}`);
       if (st.comment) L.push(pwl("Observação do arquivamento", st.comment));
+      if (pdfs.length) L.push(`Anexo(s) do arquivamento: ${pdfs.map((f) => esc(f.file_name)).join("; ")}`);
       L.push("Ciclo do histórico encerrado.");
     } else L.push("Aguardando arquivamento pelo Protocolo");
   }
@@ -809,7 +811,8 @@ const views = {
   async protocolo(pid) {
     const d = await api("/api/protocols/" + pid), { protocol: p, steps } = d, files = d.files.filter((f) => !f.recipient_id), dev = me.role === "dev";
     const s = me.step || (dev ? ({ u2: 2, u3: 3, u4: 4, sector: 1 })[p.stage] || 0 : 0), open = !p.closed_at, ph = p.jur_phase || 0;
-    const pdfs = files.filter((f) => f.mime_type === "application/pdf" && !["u3", "u4"].includes(f.holder)), oficios = files.filter((f) => f.holder === "u3"), juridico = files.filter((f) => f.holder === "u4");
+    const archSteps = new Set(steps.filter((x) => !x.recipient_id && x.holder === "u1" && x.leg === "volta").map((x) => x.id)), arqFiles = files.filter((f) => f.holder === "u1" && archSteps.has(f.step_id));
+    const pdfs = files.filter((f) => f.mime_type === "application/pdf" && !["u3", "u4"].includes(f.holder) && !arqFiles.includes(f)), oficios = files.filter((f) => f.holder === "u3"), juridico = files.filter((f) => f.holder === "u4");
     const prev = steps.filter((x) => !x.recipient_id && x.leg === "ida" && x.exited_at).pop();
     const recv = prev ? "Recebido " + ({ u1: "do Protocolo", u2: "do Despacho", u3: "da Deliberação", u4: "do Jurídico" })[prev.holder] : "Recebido de";
     const area = (id, label, ph2) => `<div class="field"><label for="${id}">${label}</label><textarea id="${id}" required maxlength="5000" placeholder="${ph2}"></textarea></div>`;
@@ -830,9 +833,9 @@ const views = {
       // Jurídico: mesmo layout da Deliberação, sem o campo de WhatsApp
       const toDesp = ph === 1;
       act = `<div class="panel act"><h2>Jurídico — registrar e encaminhar ${toDesp ? "ao Despacho" : "à Deliberação"}</h2>${prevBox(prev, recv)}<form id="ff">${area("fd", "Informações e decisões tomadas", "Descreva as informações e as decisões tomadas no Jurídico.")}${ofic}<p class="muted">${toDesp ? "Ao encaminhar, o processo segue para o Despacho e depois retorna ao Jurídico." : "Ao encaminhar, o processo retorna à Deliberação."}</p><button class="btn">${toDesp ? "Encaminhar ao Despacho" : "Encaminhar à Deliberação"}</button></form></div>`;
-    } else if (open && p.stage === "sector" && s === 1) act = `<div class="panel act"><h2>Arquivamento</h2>${prevBox(prev, "Recebido da Deliberação")}<form id="af"><div class="field"><label for="ac">Observação do arquivamento (opcional)</label><textarea id="ac" maxlength="5000"></textarea></div><p class="muted">Ao arquivar, o ciclo do histórico é encerrado e não pode ser reaberto.</p><button class="btn">Arquivar processo</button></form></div>`;
+    } else if (open && p.stage === "sector" && s === 1) act = `<div class="panel act"><h2>Arquivamento</h2>${prevBox(prev, "Recebido da Deliberação")}<form id="af"><div class="field"><label for="ac">Observação do arquivamento (opcional)</label><textarea id="ac" maxlength="5000"></textarea></div>${archFileField("ax")}<p class="muted">Ao arquivar, o ciclo do histórico é encerrado e não pode ser reaberto.</p><button class="btn">Arquivar processo</button></form></div>`;
     shell(`<p><a class="backbtn" href="#/central/protocolos" title="Voltar à lista" aria-label="Voltar à lista">${ICON.back}</a></p><h1>${esc(p.protocol_number)}${p.subject ? " — " + esc(p.subject) : ""}</h1>
-    <div class="panel"><p><b>Ato administrativo nº ${esc(p.protocol_number)}</b> &nbsp; ${stageChip(p)}${ph ? ' <span class="chip u">Fluxo Jurídico - Administrativo</span>' : ""}</p>${p.closed_at ? `<p class="exwarn ok">Processo arquivado em ${fmt(p.closed_at)}. O ciclo do histórico está encerrado.</p>` : ""}<p class="muted">Protocolado em ${fmtDay(p.entry_date)}${p.entry_time ? " às " + esc(p.entry_time) : ""}${p.oficio_number ? " · Ofício nº " + esc(p.oficio_number) : ""}</p><p class="pw">${esc(p.description)}</p>${p.review_description ? `<h3 class="sech">Informações e ações do Despacho</h3><p class="pw">${esc(p.review_description)}</p>` : ""}<h2 class="sech">Documento e anexos</h2>${fileList(pdfs) || '<p class="muted">Sem arquivos.</p>'}${oficios.length ? `<h3 class="sech">Ofício da Deliberação</h3>${fileList(oficios)}` : ""}${juridico.length ? `<h3 class="sech">Documentos do Jurídico</h3>${fileList(juridico)}` : ""}<p><a class="btn sec sm" style="text-decoration:none" href="#/historico/${p.id}">Ver histórico de movimentações</a> ${me.step ? `<button class="btn sec sm" id="ep">Editar dados</button>` : ""} ${dev ? `<button class="btn sec sm" id="dp">Excluir protocolo</button>` : ""}</p></div>
+    <div class="panel"><p><b>Ato administrativo nº ${esc(p.protocol_number)}</b> &nbsp; ${stageChip(p)}${ph ? ' <span class="chip u">Fluxo Jurídico - Administrativo</span>' : ""}</p>${p.closed_at ? `<p class="exwarn ok">Processo arquivado em ${fmt(p.closed_at)}. O ciclo do histórico está encerrado.</p>` : ""}<p class="muted">Protocolado em ${fmtDay(p.entry_date)}${p.entry_time ? " às " + esc(p.entry_time) : ""}${p.oficio_number ? " · Ofício nº " + esc(p.oficio_number) : ""}</p><p class="pw">${esc(p.description)}</p>${p.review_description ? `<h3 class="sech">Informações e ações do Despacho</h3><p class="pw">${esc(p.review_description)}</p>` : ""}<h2 class="sech">Documento e anexos</h2>${fileList(pdfs) || '<p class="muted">Sem arquivos.</p>'}${oficios.length ? `<h3 class="sech">Ofício da Deliberação</h3>${fileList(oficios)}` : ""}${juridico.length ? `<h3 class="sech">Documentos do Jurídico</h3>${fileList(juridico)}` : ""}${arqFiles.length ? `<h3 class="sech">Anexos do arquivamento</h3>${fileList(arqFiles)}` : ""}<p><a class="btn sec sm" style="text-decoration:none" href="#/historico/${p.id}">Ver histórico de movimentações</a> ${me.step ? `<button class="btn sec sm" id="ep">Editar dados</button>` : ""} ${dev ? `<button class="btn sec sm" id="dp">Excluir protocolo</button>` : ""}</p></div>
     ${act}`, "l");
     bindFiles($("main")); poll();
     if ($("#ep")) $("#ep").onclick = () => editProtocolDialog(p);
@@ -867,7 +870,8 @@ const views = {
     if ($("#af")) $("#af").onsubmit = guard(async (e) => {
       e.preventDefault();
       confirmDo("Arquivar este processo? O ciclo do histórico será encerrado e não poderá ser reaberto.", async () => {
-        await api(`/api/protocols/${pid}/archive`, { method: "POST", body: { comment: $("#ac").value } });
+        const file_ids = await uploadFiles($("#ax"));
+        await api(`/api/protocols/${pid}/archive`, { method: "POST", body: { comment: $("#ac").value, file_ids } });
         clearDraft(); poll(); toast("Processo arquivado"); route();
       });
     });
@@ -876,8 +880,9 @@ const views = {
 
 // Lista de protocolos. mode: "prot" (Protocolos), "hist" (Histórico) ou "arq" (Arquivamento).
 function archiveDialog(r, done) {
-  const m = dialog(`<h2>Arquivar ${esc(r.protocol_number)}</h2><p class="muted">O processo será arquivado e o ciclo do histórico será encerrado. Essa ação não pode ser desfeita.</p><div class="field"><label for="ac2">Observação do arquivamento (opcional)</label><textarea id="ac2" maxlength="5000"></textarea></div>`, { ok: "Arquivar", onOk: async () => {
-    await api(`/api/protocols/${r.pid}/archive`, { method: "POST", body: { comment: $("#ac2", m).value } });
+  const m = dialog(`<h2>Arquivar ${esc(r.protocol_number)}</h2><p class="muted">O processo será arquivado e o ciclo do histórico será encerrado. Essa ação não pode ser desfeita.</p><div class="field"><label for="ac2">Observação do arquivamento (opcional)</label><textarea id="ac2" maxlength="5000"></textarea></div>${archFileField("ax2")}`, { ok: "Arquivar", onOk: async () => {
+    const file_ids = await uploadFiles($("#ax2", m));
+    await api(`/api/protocols/${r.pid}/archive`, { method: "POST", body: { comment: $("#ac2", m).value, file_ids } });
     clr(); toast("Processo arquivado"); poll(); done();
   } });
   const clr = keepDraft(m, "arq" + r.pid);
